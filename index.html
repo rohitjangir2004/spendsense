@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#04090b">
+<meta name="description" content="SpendSense: a clean expense tracker with budgets, charts and CSV export.">
+<title>SpendSense — Expense Tracker</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">₹</span>
+    <div>
+      <h1>SpendSense</h1>
+      <p>Track. Budget. Save.</p>
+    </div>
+  </div>
+
+  <div class="month-nav" role="group" aria-label="Choose month">
+    <button type="button" id="prev-month" aria-label="Previous month">‹</button>
+    <strong id="month-label" aria-live="polite"></strong>
+    <button type="button" id="next-month" aria-label="Next month">›</button>
+    <button type="button" id="this-month" class="ghost small">Today</button>
+  </div>
+
+  <button type="button" id="add-btn" class="btn">＋ Add Transaction</button>
+</header>
+
+<main>
+
+  <section class="summary" aria-label="Summary">
+    <article class="stat hud">
+      <span class="stat-label">Total balance</span>
+      <strong class="stat-value" id="sum-balance">₹0</strong>
+      <small id="sum-balance-note">All time</small>
+    </article>
+    <article class="stat hud cyan">
+      <span class="stat-label">Income</span>
+      <strong class="stat-value good" id="sum-income">₹0</strong>
+      <small>This month</small>
+    </article>
+    <article class="stat hud">
+      <span class="stat-label">Expenses</span>
+      <strong class="stat-value bad" id="sum-expense">₹0</strong>
+      <small id="sum-expense-note">This month</small>
+    </article>
+    <article class="stat hud cyan">
+      <span class="stat-label">Savings rate</span>
+      <strong class="stat-value" id="sum-rate">—</strong>
+      <small>Of this month's income</small>
+    </article>
+  </section>
+
+  <section class="grid-2">
+    <article class="panel hud">
+      <h2>Spending by category</h2>
+      <div class="donut-wrap">
+        <canvas id="donut" aria-label="Spending by category chart" role="img"></canvas>
+        <ul class="legend" id="donut-legend"></ul>
+      </div>
+    </article>
+
+    <article class="panel hud cyan">
+      <h2>Last 6 months</h2>
+      <canvas id="bars" aria-label="Income and expenses for the last 6 months" role="img"></canvas>
+      <div class="bar-legend">
+        <span><i class="dot inc"></i> Income</span>
+        <span><i class="dot exp"></i> Expenses</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel hud" id="budgets">
+    <div class="panel-head">
+      <h2>Monthly budgets</h2>
+      <button type="button" id="budget-btn" class="btn line small">Set budgets</button>
+    </div>
+    <div id="budget-list" class="budget-list"></div>
+  </section>
+<section class="grid-2">
+    <article class="panel hud cyan" id="insights">
+      <div class="panel-head">
+        <h2>Smart insights</h2>
+        <span class="muted" id="insights-month"></span>
+      </div>
+      <ul id="insights-list" class="insights"></ul>
+    </article>
+
+    <article class="panel hud" id="recurring">
+      <div class="panel-head">
+        <h2>Recurring (auto-add monthly)</h2>
+        <button type="button" id="rec-add-btn" class="btn line small">＋ Add recurring</button>
+      </div>
+      <ul id="rec-list" class="rec-list"></ul>
+      <p id="rec-empty" class="muted">Rent, subscriptions or salary: add them once and they appear every month.</p>
+    </article>
+  </section>
+
+  <section class="panel hud cyan" id="transactions">
+    <div class="panel-head">
+      <h2>Transactions</h2>
+      <span id="tx-count" class="muted"></span>
+    </div>
+
+    <div class="toolbar">
+      <label class="field grow">
+        <span class="sr-only">Search</span>
+        <input type="search" id="f-search" placeholder="Search note or category…" maxlength="60">
+      </label>
+
+      <label class="field">
+        <span class="sr-only">Type</span>
+        <select id="f-type">
+          <option value="all">All types</option>
+          <option value="expense">Expenses</option>
+          <option value="income">Income</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="sr-only">Category</span>
+        <select id="f-category"></select>
+      </label>
+
+      <label class="field">
+        <span class="sr-only">Sort</span>
+        <select id="f-sort">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="high">Highest amount</option>
+          <option value="low">Lowest amount</option>
+        </select>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="f-all"> All months
+      </label>
+    </div>
+
+    <ul id="tx-list" class="tx-list"></ul>
+    <div id="tx-empty" class="empty" hidden></div>
+    <button type="button" id="show-more" class="btn line small center" hidden>Show more</button>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="tools">
+    <button type="button" id="export-csv" class="btn line small">⬇ Export CSV</button>
+    <button type="button" id="export-json" class="btn line small">⬇ Backup (JSON)</button>
+    <button type="button" id="import-btn" class="btn line small">⬆ Import backup</button>
+    <button type="button" id="sample-btn" class="btn line small">✦ Add sample data</button>
+    <button type="button" id="install-btn" class="btn line small" hidden>📲 Install app</button>
+    <button type="button" id="clear-btn" class="btn danger small">Clear all data</button>
+  </div>
+  <p class="muted">Your data stays in this browser. Nothing is uploaded.</p>
+</footer>
+
+<!-- ADD / EDIT -->
+<dialog id="tx-dialog" aria-labelledby="tx-title">
+  <form id="tx-form" novalidate>
+    <h2 id="tx-title">Add transaction</h2>
+
+    <div class="seg" role="radiogroup" aria-label="Type">
+      <label><input type="radio" name="type" value="expense" checked><span>Expense</span></label>
+      <label><input type="radio" name="type" value="income"><span>Income</span></label>
+    </div>
+
+    <label class="field">Amount (₹)
+      <input type="number" id="f-amount" inputmode="decimal" step="0.01" min="0.01" max="1000000000" placeholder="0.00" required>
+    </label>
+
+    <div class="row">
+      <label class="field">Category
+        <select id="f-cat"></select>
+      </label>
+      <label class="field">Date
+        <input type="date" id="f-date" required>
+      </label>
+    </div>
+
+    <div class="row">
+      <label class="field">Payment method
+        <select id="f-method"></select>
+      </label>
+      <label class="field">Note (optional)
+        <input type="text" id="f-note" maxlength="120" placeholder="e.g. Lunch with friends">
+      </label>
+    </div>
+
+    <p id="tx-error" class="error" role="alert"></p>
+
+    <div class="dialog-actions">
+      <button type="button" id="tx-cancel" class="btn line">Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- BUDGETS -->
+<dialog id="budget-dialog" aria-labelledby="budget-title">
+  <form id="budget-form" novalidate>
+    <h2 id="budget-title">Monthly budgets</h2>
+    <p class="muted">Leave a category empty to remove its budget.</p>
+    <div id="budget-fields" class="budget-fields"></div>
+    <p id="budget-error" class="error" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="button" id="budget-cancel" class="btn line">Cancel</button>
+      <button type="submit" class="btn">Save budgets</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- RECURRING -->
+<dialog id="rule-dialog" aria-labelledby="rule-title">
+  <form id="rule-form" novalidate>
+    <h2 id="rule-title">Add recurring entry</h2>
+
+    <div class="row">
+      <label class="field">Type
+        <select id="r-type">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </label>
+      <label class="field">Amount (₹)
+        <input type="number" id="r-amount" inputmode="decimal" step="0.01" min="0.01" max="1000000000" placeholder="0.00" required>
+      </label>
+    </div>
+
+    <div class="row">
+      <label class="field">Category
+        <select id="r-cat"></select>
+      </label>
+      <label class="field">Day of month (1-28)
+        <input type="number" id="r-day" min="1" max="28" step="1" required>
+      </label>
+    </div>
+
+    <div class="row">
+      <label class="field">Payment method
+        <select id="r-method"></select>
+      </label>
+      <label class="field">Starts from
+        <input type="month" id="r-start" required>
+      </label>
+    </div>
+
+    <label class="field">Note (optional)
+      <input type="text" id="r-note" maxlength="120" placeholder="e.g. Room rent">
+    </label>
+
+    <p id="r-error" class="error" role="alert"></p>
+
+    <div class="dialog-actions">
+      <button type="button" id="r-cancel" class="btn line">Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+
+<script src="app.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>
